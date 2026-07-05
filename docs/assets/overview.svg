@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="460" viewBox="0 0 1120 460" role="img" aria-labelledby="title desc">
+  <title id="title">UrbanWRF-CNN overview</title>
+  <desc id="desc">Workflow from WRF-LCZ outputs and static morphology to UrbanWRF-CNN training, prediction, and thermal-wind boundary products.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f7f8fb; }
+      .card { fill: #ffffff; stroke: #d9dee8; stroke-width: 1.3; rx: 14; }
+      .dark { fill: #152238; }
+      .muted { fill: #5f6b7a; }
+      .accent { fill: #0f766e; }
+      .blue { fill: #2563eb; }
+      .line { stroke: #94a3b8; stroke-width: 2.2; fill: none; marker-end: url(#arrow); }
+      .thin { stroke: #cbd5e1; stroke-width: 1.2; fill: none; }
+      text { font-family: Inter, Segoe UI, Arial, sans-serif; }
+      .h1 { font-size: 26px; font-weight: 760; }
+      .h2 { font-size: 18px; font-weight: 720; }
+      .body { font-size: 14px; }
+      .mono { font-size: 13px; font-family: Consolas, Menlo, monospace; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1120" height="460"/>
+  <text class="h1 dark" x="56" y="54">UrbanWRF-CNN</text>
+  <text class="body muted" x="56" y="80">WRF-LCZ driven surrogate for rapid urban thermal-wind boundary generation</text>
+
+  <rect class="card" x="58" y="126" width="206" height="174"/>
+  <text class="h2 dark" x="84" y="164">Physical base</text>
+  <text class="body muted" x="84" y="198">WRF-LCZ hourly fields</text>
+  <text class="body muted" x="84" y="224">Validated T2 and W10</text>
+  <text class="body muted" x="84" y="250">Present or scenario years</text>
+  <circle cx="216" cy="164" r="22" fill="#e0f2fe"/>
+  <text class="mono blue" x="201" y="169">WRF</text>
+
+  <rect class="card" x="320" y="126" width="206" height="174"/>
+  <text class="h2 dark" x="346" y="164">Urban grid data</text>
+  <text class="body muted" x="346" y="198">11D static vector</text>
+  <text class="body muted" x="346" y="224">24 h dynamic window</text>
+  <text class="body muted" x="346" y="250">Sliding samples</text>
+  <circle cx="478" cy="164" r="22" fill="#dcfce7"/>
+  <text class="mono accent" x="463" y="169">NPZ</text>
+
+  <rect class="card" x="582" y="126" width="228" height="174"/>
+  <text class="h2 dark" x="608" y="164">Improved CNN-MLP</text>
+  <text class="body muted" x="608" y="198">12 Conv1D layers</text>
+  <text class="body muted" x="608" y="224">64 channels, RF = 25 h</text>
+  <text class="body muted" x="608" y="250">Static-dynamic fusion</text>
+  <circle cx="760" cy="164" r="22" fill="#ede9fe"/>
+  <text class="mono" x="743" y="169" fill="#6d28d9">CNN</text>
+
+  <rect class="card" x="866" y="126" width="206" height="174"/>
+  <text class="h2 dark" x="892" y="164">Boundary product</text>
+  <text class="body muted" x="892" y="198">Future 24 h T2/W10</text>
+  <text class="body muted" x="892" y="224">Grid-level prediction</text>
+  <text class="body muted" x="892" y="250">NPZ or NetCDF</text>
+  <circle cx="1024" cy="164" r="22" fill="#ffedd5"/>
+  <text class="mono" x="1007" y="169" fill="#c2410c">OUT</text>
+
+  <path class="line" d="M264 213 H313"/>
+  <path class="line" d="M526 213 H575"/>
+  <path class="line" d="M810 213 H859"/>
+
+  <rect x="122" y="348" width="876" height="54" rx="12" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text class="body dark" x="150" y="380">CLI:</text>
+  <text class="mono blue" x="186" y="380">make-sample</text>
+  <text class="mono muted" x="286" y="380">train</text>
+  <text class="mono muted" x="348" y="380">evaluate</text>
+  <text class="mono muted" x="438" y="380">predict</text>
+  <text class="mono muted" x="518" y="380">uncertainty</text>
+  <text class="body muted" x="634" y="380">for reproducible thermal-wind model runs</text>
+</svg>

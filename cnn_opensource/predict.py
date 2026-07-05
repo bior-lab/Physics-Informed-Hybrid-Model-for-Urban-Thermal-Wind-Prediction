@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import joblib
 from pathlib import Path
-from model.cnn_opensource.shared.hyper_param import NUM_FEATURE, WIND_DATA_FILES, TEMPERATURE_DATA_FILES, YAER_AVG_TEMP
+from shared.hyper_param import NUM_FEATURE, WIND_DATA_FILES, TEMPERATURE_DATA_FILES, YAER_AVG_TEMP
 from cnn_model import CNNModel
 import torch
 

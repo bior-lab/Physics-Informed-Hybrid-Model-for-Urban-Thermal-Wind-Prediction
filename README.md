@@ -1,103 +1,206 @@
-
-> # WRF-based hybrid model for high-resolution prediction of urban thermal–wind environments under present and future climate scenarios
-
-> **⚠️ Version Note (v1.0-beta)**
-> This is the initial open-source release (Version 1) of our codebase, corresponding to the proof stage of our manuscript. We are currently making final refinements to the code structure and documentation. **The final, polished version is coming soon!** Stay tuned for updates.
+# UrbanWRF-CNN
 
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
-[![Framework](https://img.shields.io/badge/PyTorch-Deep%20Learning-orange.svg)](https://pytorch.org/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-orange.svg)](https://pytorch.org/)
 
-This repository contains the official implementation of the convolutional neural network (CNN) module proposed in the paper: **"WRF-based hybrid model for high-resolution prediction of urban thermal–wind environments under present and future climate scenarios"** (*Sustainable Cities and Society*).
+**WRF-LCZ driven surrogate for urban thermal-wind boundary generation.**
 
-## Overview
+UrbanWRF-CNN packages the improved 1D-CNN-MLP model used to rapidly generate grid-level urban 2 m air temperature (`T2`) and 10 m wind speed (`W10`) after a physically based WRF-LCZ simulation base has been prepared. It is designed for researchers who need repeatable, scriptable thermal-wind boundary generation for urban climate, building-energy, and future-scenario studies.
 
-Accurately and efficiently simulating large-scale urban wind and thermal environments is a persistent computational challenge. This repository provides the data-driven deep learning component of a fast hybrid modeling framework. 
+The repository provides a clean Python package, command-line interface, reproducible configuration templates, a synthetic smoke-test dataset, and documentation for adapting the model to WRF-LCZ outputs.
 
-By coupling the Weather Research and Forecasting (WRF) model with an improved 1D-CNN architecture, this tool enables the rapid prediction of high-resolution spatio-temporal patterns of urban wind speed and air temperature. The model captures complex mesoscale physical mechanisms and local urban morphological effects (such as WSR, SVF, GCR, and BFR), achieving approximately **two orders of magnitude speed-up** over conventional physics-based simulations while maintaining rigorous accuracy (RMSE < 0.43°C for temperature, < 0.24 m/s for wind speed). 
+![UrbanWRF-CNN overview](docs/assets/overview.svg)
 
-**⚠️ Important Note on Data Preparation:** The 1D-CNN is designed to take **hourly meteorological data** simulated by the WRF model as its dynamic input, combined with static urban morphological indicators. The default spatial resolution for these inputs is **500m × 500m** per grid cell. Therefore, to successfully train or fine-tune this model for your own case studies, you must prepare your training dataset (both time-series WRF outputs and static urban features) to strictly match the input dimensions and formats expected by the model. Please refer to the data loader scripts for exact structural requirements before initiating training.
+## What It Does
 
-This lightweight model can be trained and deployed with limited computational resources, offering a transferable tool for future urban climate assessment and building energy simulation under extreme heat scenarios.
+- Converts gridded WRF-LCZ outputs and static urban morphology indicators into sliding-window learning samples.
+- Trains the improved 1D-CNN-MLP surrogate with 24 h dynamic input and 24 h thermal-wind output.
+- Supports evaluation, prediction, and Monte Carlo dropout-style uncertainty output through one CLI.
+- Keeps the original script release under `cnn_opensource/` for traceability while making `src/urban_wrf_cnn/` the formal tool entry point.
+- Documents both the manuscript-aligned 11D feature schema and the `revision1-clean` legacy v5 schema so checkpoints are not mixed across incompatible feature orders.
 
-## Repository Structure
+UrbanWRF-CNN does **not** replace WRF preprocessing, LCZ/WUDAPT/w2w preparation, CMIP6 weather construction, or observational validation. It sits after those steps and turns prepared physical simulation data into fast boundary predictions.
 
-The codebase is organized as follows:
+## Model At A Glance
+
+| Component | Default setting |
+|---|---|
+| Dynamic input | Previous 24 h of `W10` and `T2` |
+| Static input | 11 grid-level features |
+| Temporal encoder | 12 Conv1D-ReLU layers |
+| Channels | 64 |
+| Kernel size | 3 |
+| Receptive field | 25 h |
+| Fusion head | Static encoder plus 2-layer MLP |
+| Hidden units | 128 |
+| Output | Future 24 h of `W10` and `T2` |
+| Training template | Batch size 32, 50 epochs |
+
+The Shanghai application used 500 m urban grids, WRF-LCZ simulation data, and summer hot-week samples from 2019 to 2023. Reported manuscript results include sliding-window temperature `R2` of 0.97-0.99 with MAE below 0.45 degC, wind-speed `R2` of 0.82-0.91 with MAE of 0.13-0.20 m/s, and approximately two orders of magnitude faster inference than rerunning high-resolution physical simulations for each scenario. These values are reported results, not claims from the synthetic sample included here.
+
+## Installation
+
+Clone the repository and install the package:
+
+```bash
+git clone https://github.com/bior-lab/UrbanWRF-CNN.git
+cd UrbanWRF-CNN
+python -m pip install -e .
+```
+
+Install PyTorch for your hardware following the official PyTorch instructions. For CPU-only checks:
+
+```bash
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+```
+
+Optional NetCDF export:
+
+```bash
+python -m pip install -e ".[netcdf]"
+```
+
+If you only want to inspect the package and generate the tiny sample without installing dependencies, the repository can also be installed without dependencies:
+
+```bash
+python -m pip install -e . --no-deps
+```
+
+## Quick Start
+
+Create a tiny synthetic dataset:
+
+```bash
+urban-wrf-cnn make-sample --out sample_data/tiny_sample.npz
+```
+
+Train from the sample config:
+
+```bash
+urban-wrf-cnn train --config configs/sample_config.yaml
+```
+
+Evaluate a checkpoint:
+
+```bash
+urban-wrf-cnn evaluate --config configs/sample_config.yaml --checkpoint outputs/sample_run/best_model.pt
+```
+
+Generate predictions:
+
+```bash
+urban-wrf-cnn predict --config configs/sample_config.yaml --checkpoint outputs/sample_run/best_model.pt --out outputs/prediction.npz
+```
+
+Run Monte Carlo dropout-style uncertainty output:
+
+```bash
+urban-wrf-cnn uncertainty --config configs/sample_config.yaml --checkpoint outputs/sample_run/best_model.pt --out outputs/uncertainty.npz --mc 50
+```
+
+The synthetic sample checks command wiring and array shapes only. It is not a scientific benchmark.
+
+## Input And Output Schema
+
+Datasets are compressed NumPy archives:
 
 ```text
-├── cnn_opensource/
-│   ├── cnn_model.py          # Core CNN architecture definition
-│   ├── train.py              # Script for model training
-│   ├── test.py               # Script for evaluating model performance
-│   ├── predict.py            # Script for generating predictions on new scenarios
-│   ├── shared/
-│   │   ├── data_loader.py    # Utility for loading and batching dataset
-│   │   └── hyper_param.py    # Centralized hyperparameter and path configurations
-│   ├── models/
-│   │   └── best_model.pth    # Pre-trained model weights (best validation performance)
-│   └── scaler/
-│       ├── static_scaler.joblib  # Fitted scaler for static morphological features
-│       └── ts_scaler.joblib      # Fitted scaler for time-series meteorological features
-├── requirements.txt          # Environment dependencies
-└── README.md                 # Project documentation
+static : shape (n_grids, 11)
+series : shape (n_grids, n_hours, 2)
 ```
 
-## Dependencies & Installation
+![UrbanWRF-CNN data schema](docs/assets/data-schema.svg)
 
-This project is built using Python and PyTorch. To run the code, we recommend setting up a virtual environment (e.g., via `conda` or `venv`). 
+Manuscript-aligned static feature order:
 
-1. **Clone the repository:**
-```bash
-git clone [https://github.com/bior-lab/Physics-Informed-Hybrid-Model-for-Urban-Thermal-Wind-Prediction.git](https://github.com/bior-lab/Physics-Informed-Hybrid-Model-for-Urban-Thermal-Wind-Prediction.git)
-cd Physics-Informed-Hybrid-Model-for-Urban-Thermal-Wind-Prediction
+```text
+SVF, FAI, ABH, BFR, WSR, ISR, GCR, GSR, SA, mean_t2, mean_w10
 ```
 
-2. **Install the required dependencies:**
-The required packages include `torch`, `numpy`, `scikit-learn`, `joblib`, and `pandas`. Install them directly via the provided requirements file:
-```bash
-pip install -r requirements.txt
+`revision1-clean` legacy v5 checkpoints use a different 11D order:
+
+```text
+BFR, ABH, SVF, GCR, GSR, NDVI, SA, WSR, ISR, mean_t2, mean_w10
 ```
 
-## Usage
+The code consumes numeric arrays and does not infer semantic names at runtime. Always use a checkpoint, scaler, and input array prepared with the same feature order.
 
-Before running the scripts, ensure your training/testing datasets are placed in the correct directories as specified in `cnn_opensource/shared/hyper_param.py`. 
+Dynamic variable order:
 
-### 1. Training the Model
-To train the CNN model from scratch using your dataset, execute:
-```bash
-python cnn_opensource/train.py
-```
-*Note: Training hyperparameters (e.g., learning rate, epochs, batch size) can be modified in `hyper_param.py`.*
-
-### 2. Evaluating the Model
-To evaluate the model's accuracy (RMSE, MAE, R²) on the test dataset using the saved weights:
-```bash
-python cnn_opensource/test.py
+```text
+series[..., 0] = w10, 10 m wind speed, m/s
+series[..., 1] = t2, 2 m air temperature, degC
 ```
 
-### 3. Inference / Prediction
-To generate wind and temperature predictions for current or future climate scenarios (e.g., 2080 high-emission scenarios):
-```bash
-python cnn_opensource/predict.py
+Prediction output uses NPZ by default:
+
+```text
+prediction : shape (n_selected_grids, 24, 2)
+metadata   : JSON string with checkpoint and config paths
 ```
-This script will load `best_model.pth` and the corresponding feature scalers from the `scaler/` directory to output high-resolution spatio-temporal climate predictions.
+
+NetCDF output is available for deterministic prediction when `urban-wrf-cnn[netcdf]` is installed and the output path ends with `.nc`.
+
+## Repository Navigation
+
+| Path | Purpose |
+|---|---|
+| `src/urban_wrf_cnn/` | Installable Python package and CLI implementation |
+| `configs/` | Sample and Shanghai-style YAML configuration templates |
+| `docs/` | Data schema, model architecture, CLI usage, and reproduction notes |
+| `docs/assets/` | Lightweight diagrams used by the documentation |
+| `examples/` | Minimal script and notebook entry points |
+| `sample_data/` | Tiny synthetic NPZ used for smoke tests |
+| `tests/` | Unit and CLI smoke tests |
+| `cnn_opensource/` | Legacy script-style release retained for traceability |
+
+Start with [docs/index.md](docs/index.md) for the documentation map.
+
+## Reproducing A Shanghai-Style Case
+
+The large Shanghai WRF-LCZ outputs, processed training arrays, and future scenario products are not stored in this repository. To reproduce a city-scale case:
+
+1. Run or obtain WRF-LCZ hourly outputs for the target period.
+2. Extract `W10` and `T2` onto a common urban grid.
+3. Compute static urban morphology indicators on the same grid.
+4. Add grid-level or scenario-level mean `T2` and `W10` to form the 11D vector.
+5. Save arrays as `static` and `series` in an NPZ file.
+6. Update `configs/shanghai_hot_week.yaml`.
+7. Train, evaluate, and predict with the CLI.
+
+Use local observations to validate WRF-LCZ before treating it as the physical simulation base for model training.
 
 ## Citation
 
-If you find this code or our methodology useful in your research, please consider citing our paper:
+If you use this software, please cite the associated study and this repository:
 
 ```bibtex
 @article{jie2026wrf,
-  title={WRF-based hybrid model for high-resolution prediction of urban thermal-wind environments under present and future climate scenarios},
-  author={Jie, Pengyu and Li, Guanda and Wang, Jiashuo and Santamouris, Matthaios and Du, Sihong and Zhu, Sijie and Yue, Hongzhe and Feng, Guanli and Hu, Maomao and Shi, Xing},
-  journal={Sustainable Cities and Society},
-  volume={107315},
-  year={2026},
-  publisher={Elsevier},
-  doi={10.1016/j.scs.2026.107315},
-  url={[https://doi.org/10.1016/j.scs.2026.107315](https://doi.org/10.1016/j.scs.2026.107315)}
+  title = {WRF-based hybrid model for high-resolution prediction of urban thermal-wind environments under present and future climate scenarios},
+  author = {Jie, Pengyu and Li, Guanda and Wang, Jiashuo and Santamouris, Matthaios and Du, Sihong and Zhu, Sijie and Yue, Hongzhe and Feng, Guanli and Hu, Maomao and Shi, Xing},
+  journal = {Sustainable Cities and Society},
+  volume = {142},
+  pages = {107315},
+  year = {2026},
+  doi = {10.1016/j.scs.2026.107315}
 }
 ```
 
+Repository:
+
+```text
+https://github.com/bior-lab/UrbanWRF-CNN
+```
+
+## Limitations
+
+- The package assumes that WRF-LCZ or another physically based model has already produced consistent hourly thermal-wind fields.
+- Model performance depends on the quality and representativeness of the physical simulation data.
+- The default architecture targets 24 h input and 24 h output. Other horizons require retraining and configuration changes.
+- Feature order must be kept consistent across input arrays, scalers, and checkpoints.
+- The included tiny dataset is synthetic and should not be used for scientific evaluation.
+
 ## License
-This project is licensed under the [MIT License](LICENSE).
+
+This project is released under the MIT License.

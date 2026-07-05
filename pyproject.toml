@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "urban-wrf-cnn"
+version = "0.2.0"
+description = "WRF-LCZ driven 1D-CNN-MLP surrogate for urban thermal-wind boundary generation."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "BIOR Lab" }
+]
+dependencies = [
+  "numpy>=1.24",
+  "PyYAML>=6.0",
+  "torch>=2.0"
+]
+
+[project.optional-dependencies]
+netcdf = ["xarray>=2024.1", "netCDF4>=1.6"]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://github.com/bior-lab/UrbanWRF-CNN"
+Source = "https://github.com/bior-lab/UrbanWRF-CNN"
+
+[project.scripts]
+urban-wrf-cnn = "urban_wrf_cnn.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["urban_wrf_cnn*"]

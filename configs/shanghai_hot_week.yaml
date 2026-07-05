@@ -1,0 +1,58 @@
+data:
+  # Replace with a prepared NPZ file containing arrays:
+  # static=(2715, 11), series=(2715, hours, 2), variables ordered as [w10, t2].
+  path: data/processed/shanghai_hot_week.npz
+  schema: manuscript_default
+  # Manuscript-aligned schema:
+  # SVF, FAI, ABH, BFR, WSR, ISR, GCR, GSR, SA, mean_t2, mean_w10
+  #
+  # revision1-clean legacy v5 schema:
+  # BFR, ABH, SVF, GCR, GSR, NDVI, SA, WSR, ISR, mean_t2, mean_w10
+  #
+  # Keep feature arrays, scalers, and checkpoints in the same schema.
+  feature_order:
+    - SVF
+    - FAI
+    - ABH
+    - BFR
+    - WSR
+    - ISR
+    - GCR
+    - GSR
+    - SA
+    - mean_t2
+    - mean_w10
+
+output_dir: outputs/shanghai_hot_week
+
+model:
+  input_seq_len: 24
+  input_seq_features: 2
+  static_features_dim: 11
+  output_horizon: 24
+  output_features: 2
+  num_cnn_channels: 64
+  kernel_size: 3
+  num_cnn_layers: 12
+  fc_hidden_dim: 128
+  dropout: 0.0
+
+training:
+  # Default manuscript-aligned template.
+  optimizer: AdamW
+  scheduler: cosine_annealing
+  learning_rate: 0.001
+  weight_decay: 0.01
+  batch_size: 32
+  epochs: 50
+  test_size: 0.30
+  seed: 42
+  device: auto
+  # For reproducing the revision1-clean legacy cnn1d_v4 script, use:
+  # optimizer: Adam
+  # scheduler: ReduceLROnPlateau
+  # plateau_factor: 0.5
+  # plateau_patience: 3
+
+prediction:
+  grid_indices: null

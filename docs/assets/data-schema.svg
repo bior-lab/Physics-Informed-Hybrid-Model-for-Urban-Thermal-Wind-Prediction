@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-labelledby="title desc">
+  <title id="title">UrbanWRF-CNN data schema</title>
+  <desc id="desc">Input and output tensor shapes for static features, dynamic sequences, and 24-hour predictions.</desc>
+  <defs>
+    <style>
+      .bg { fill: #fbfcfe; }
+      .card { fill: #ffffff; stroke: #d7dde8; stroke-width: 1.3; rx: 14; }
+      .dark { fill: #111827; }
+      .muted { fill: #64748b; }
+      .green { fill: #047857; }
+      .blue { fill: #1d4ed8; }
+      .orange { fill: #b45309; }
+      .cell { fill: #eef2ff; stroke: #c7d2fe; }
+      .cell2 { fill: #ecfdf5; stroke: #bbf7d0; }
+      .cell3 { fill: #fff7ed; stroke: #fed7aa; }
+      .line { stroke: #94a3b8; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      text { font-family: Inter, Segoe UI, Arial, sans-serif; }
+      .h1 { font-size: 25px; font-weight: 760; }
+      .h2 { font-size: 18px; font-weight: 720; }
+      .body { font-size: 14px; }
+      .mono { font-size: 13px; font-family: Consolas, Menlo, monospace; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1120" height="520"/>
+  <text class="h1 dark" x="56" y="56">UrbanWRF-CNN Input and Output Schema</text>
+  <text class="body muted" x="56" y="82">Prepared NPZ arrays are converted into 24 h input windows and 24 h thermal-wind forecasts.</text>
+
+  <rect class="card" x="56" y="126" width="300" height="250"/>
+  <text class="h2 dark" x="84" y="164">static</text>
+  <text class="mono green" x="84" y="190">(n_grids, 11)</text>
+  <text class="body muted" x="84" y="220">Manuscript schema</text>
+  <text class="mono muted" x="84" y="248">SVF FAI ABH BFR WSR ISR</text>
+  <text class="mono muted" x="84" y="272">GCR GSR SA mean_t2 mean_w10</text>
+  <text class="body muted" x="84" y="314">Legacy v5 schema is supported by</text>
+  <text class="body muted" x="84" y="338">documentation, but must use matching</text>
+  <text class="body muted" x="84" y="362">checkpoint and scalers.</text>
+
+  <rect class="card" x="410" y="126" width="300" height="250"/>
+  <text class="h2 dark" x="438" y="164">series</text>
+  <text class="mono blue" x="438" y="190">(n_grids, n_hours, 2)</text>
+  <text class="body muted" x="438" y="220">Dynamic variable order</text>
+  <text class="mono muted" x="438" y="248">series[..., 0] = w10</text>
+  <text class="mono muted" x="438" y="272">series[..., 1] = t2</text>
+  <rect class="cell" x="438" y="312" width="44" height="26"/>
+  <rect class="cell" x="486" y="312" width="44" height="26"/>
+  <rect class="cell" x="534" y="312" width="44" height="26"/>
+  <rect class="cell" x="582" y="312" width="44" height="26"/>
+  <text class="mono muted" x="438" y="360">previous 24 h window</text>
+
+  <rect class="card" x="764" y="126" width="300" height="250"/>
+  <text class="h2 dark" x="792" y="164">prediction</text>
+  <text class="mono orange" x="792" y="190">(n_selected_grids, 24, 2)</text>
+  <text class="body muted" x="792" y="220">Future thermal-wind output</text>
+  <text class="mono muted" x="792" y="248">prediction[..., 0] = w10</text>
+  <text class="mono muted" x="792" y="272">prediction[..., 1] = t2</text>
+  <rect class="cell3" x="792" y="312" width="44" height="26"/>
+  <rect class="cell3" x="840" y="312" width="44" height="26"/>
+  <rect class="cell3" x="888" y="312" width="44" height="26"/>
+  <rect class="cell3" x="936" y="312" width="44" height="26"/>
+  <text class="mono muted" x="792" y="360">future 24 h horizon</text>
+
+  <path class="line" d="M356 250 H402"/>
+  <path class="line" d="M710 250 H756"/>
+
+  <rect x="196" y="426" width="728" height="48" rx="12" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text class="body dark" x="224" y="456">Rule:</text>
+  <text class="body muted" x="264" y="456">feature order, variable order, scalers, and checkpoint must match exactly.</text>
+</svg>

@@ -6,9 +6,9 @@ import numpy as np
 from datetime import datetime
 import os
 from pathlib import Path
-from model.cnn_opensource.shared.data_loader import WindTempDataset
+from shared.data_loader import WindTempDataset
 from cnn_model import CNNModel
-from model.cnn_opensource.shared.hyper_param import NUM_FEATURE
+from shared.hyper_param import NUM_FEATURE
 from torch.optim.lr_scheduler import ReduceLROnPlateau
 
 BASE_DIR = Path(__file__).resolve().parent
